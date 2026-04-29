@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plug & Go | Dark Edition</title>
+    
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="./icons/icon-512.png">
+    <link rel="manifest" href="./manifest.json">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.0/lucide.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            overscroll-behavior: none; /* Evita el rebote en móviles */
+        }
+
+        .neon-green {
+            color: #22c55e;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+
+        .bg-neon-green {
+            background-color: #22c55e;
+        }
+
+        .border-neon {
+            border-color: #22c55e;
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.2);
+        }
+
+        .glass-dark {
+            background: rgba(24, 24, 27, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .qr-scanner-line {
+            width: 100%;
+            height: 2px;
+            background: #22c55e;
+            position: absolute;
+            top: 0;
+            animation: scan 2s infinite ease-in-out;
+            box-shadow: 0 0 15px #22c55e;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        .progress-ring {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .btn-back {
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            color: #22c55e;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-back:hover {
+            background: #22c55e;
+            color: #000;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+            transform: translateX(-2px);
+        }
+
+        .lightning-seal {
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.25) 0%, rgba(0,0,0,0) 70%);
+            border: 2px solid #22c55e;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-bar {
+            transition: height 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .nav-active {
+            color: #22c55e;
+            border-top: 2px solid #22c55e;
+        }
+
+        input::placeholder {
+            color: #52525b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <main id="app-container" class="w-full max-w-md bg-zinc-950 rounded-[2.5rem] shadow-[0_0_50px_rgba(34,197,94,0.1)] overflow-hidden min-h-[85vh] flex flex-col relative border border-white/5">
+        
+        <header id="header" class="p-6 flex items-center justify-between border-b border-white/5 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-10">
+            <div class="flex items-center gap-3">
+                <div class="lightning-seal w-12 h-12 rounded-full shadow-[0_0_15px_rgba(34,197,94,0.3)]">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-lg font-black tracking-tight leading-none uppercase">Plug <span class="neon-green">Go</span></h1>
+                    <span class="text-[8px] text-zinc-500 font-bold tracking-[0.3em] uppercase">Red de Energía</span>
+                </div>
+            </div>
+            <button class="p-2 bg-zinc-900 rounded-full border border-white/10">
+                <i data-lucide="user" class="text-zinc-400 w-5 h-5"></i>
+            </button>
+        </header>
+
+        <div id="screen-content" class="flex-1 p-6 flex flex-col overflow-y-auto mb-16">
+            </div>
+
+        <nav class="absolute bottom-0 w-full bg-zinc-900/90 backdrop-blur-lg border-t border-white/5 flex justify-around p-3 z-10">
+            <button onclick="changeState('START')" id="nav-home" class="flex flex-col items-center gap-1 text-zinc-500 hover:text-neon-green transition-colors">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold uppercase">Cargar</span>
+            </button>
+            <button onclick="changeState('STATS')" id="nav-stats" class="flex flex-col items-center gap-1 text-zinc-500 hover:text-neon-green transition-colors">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold uppercase">Stats</span>
+            </button>
+            <button onclick="changeState('HISTORY')" id="nav-history" class="flex flex-col items-center gap-1 text-zinc-500 hover:text-neon-green transition-colors">
+                <i data-lucide="history" class="w-5 h-5"></i>
+                <span class="text-[10px] font-bold uppercase">Historial</span>
+            </button>
+        </nav>
+    </main>
+
+    <div id="modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-6 z-50 backdrop-blur-sm">
+        <div class="glass-dark p-8 rounded-3xl w-full max-w-xs text-center border-neon">
+            <div id="modal-icon-container" class="w-16 h-16 bg-zinc-900 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
+                <i id="modal-icon" data-lucide="check-circle" class="w-8 h-8 text-neon-green"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2" id="modal-title">Acción</h3>
+            <p class="text-zinc-400 text-sm mb-6" id="modal-text">Descripción.</p>
+            <button onclick="closeModal()" class="w-full py-3 bg-neon-green text-black font-bold rounded-2xl">Aceptar</button>
+        </div>
+    </div>
+
+    <script>
+        // Registro del Service Worker para PWA (GitHub Pages Friendly)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW registrado', reg.scope))
+                    .catch(err => console.log('Error SW', err));
+            });
+        }
+
+        // Base de datos de vehículos
+        const vehicleDatabase = {
+            BYD: [
+                { model: "Seagull", battery: 38, fastPrice: 3.50 },
+                { model: "Dolphin", battery: 45, fastPrice: 4.20 },
+                { model: "Dolphin Mini", battery: 30, fastPrice: 2.80 },
+                { model: "Atto 3", battery: 60, fastPrice: 6.00 },
+                { model: "Seal", battery: 82, fastPrice: 8.50 }
+            ],
+            TESLA: [
+                { model: "Model 3 RWD", battery: 60, fastPrice: 6.50 },
+                { model: "Model 3 Long Range", battery: 75, fastPrice: 8.00 },
+                { model: "Model Y", battery: 75, fastPrice: 8.20 },
+                { model: "Cybertruck", battery: 123, fastPrice: 15.00 }
+            ],
+            KIA: [
+                { model: "EV6", battery: 77, fastPrice: 7.50 },
+                { model: "EV9", battery: 99, fastPrice: 10.50 },
+                { model: "Niro EV", battery: 64, fastPrice: 6.20 }
+            ],
+            BMW: [
+                { model: "i4", battery: 84, fastPrice: 8.80 },
+                { model: "iX", battery: 111, fastPrice: 12.00 }
+            ]
+        };
+
+        // Estado de la aplicación
+        let selectedBrand = '';
+        let selectedVehicle = null;
+        let selectedMode = '';
+        let chargeProgress = 0;
+        let chargeInterval = null;
+        let searchQuery = '';
+        let cards = [{ id: 1, last4: '4242', brand: 'Visa' }];
+        
+        let totalMonthlyKwh = 0.0;
+        let co2Saved = 0.0;
+        let weeklyStats = [40, 65, 30, 85, 45, 10, 0];
+        let historyData = [];
+
+        const backBtn = (target) => `
+            <button onclick="changeState('${target}')" class="btn-back px-3 py-2 rounded-xl flex items-center gap-1 group active:scale-90 font-bold text-xs uppercase tracking-tighter">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Atrás
+            </button>
+        `;
+
+        const screens = {
+            START: {
+                render: () => `
+                    <div class="flex-1 flex flex-col items-center justify-center text-center space-y-8">
+                        <div class="relative w-40 h-40">
+                            <div class="absolute inset-0 border-2 border-white/20 rounded-3xl"></div>
+                            <div class="qr-scanner-line"></div>
+                            <div class="flex items-center justify-center h-full opacity-20"><i data-lucide="qr-code" class="w-24 h-24"></i></div>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold mb-2 uppercase tracking-tight">Escanear QR</h2>
+                            <p class="text-zinc-500 text-sm px-4">Aproxima la cámara al cargador para iniciar la sesión.</p>
+                        </div>
+                        <button onclick="changeState('BRAND_SELECT')" class="w-full py-4 bg-neon-green text-black font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all">
+                            SIMULAR CONEXIÓN <i data-lucide="camera" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                `
+            },
+            BRAND_SELECT: {
+                render: () => `
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xl font-bold uppercase tracking-tighter">Marca</h2>
+                            ${backBtn('START')}
+                        </div>
+                        <div class="grid grid-cols-1 gap-4">
+                            ${Object.keys(vehicleDatabase).map(brand => `
+                                <button onclick="selectBrand('${brand}')" class="p-6 glass-dark rounded-3xl flex items-center justify-between hover:border-neon-green transition-all">
+                                    <span class="text-2xl font-black italic uppercase">${brand}</span>
+                                    <i data-lucide="chevron-right" class="text-zinc-600"></i>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+            },
+            VEHICLE_SEARCH: {
+                render: () => `
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xl font-bold uppercase tracking-tighter">${selectedBrand}</h2>
+                            ${backBtn('BRAND_SELECT')}
+                        </div>
+                        <input type="text" placeholder="Filtrar modelos..." oninput="handleSearch(this.value)" value="${searchQuery}" 
+                            class="w-full p-4 bg-zinc-900 border border-white/10 rounded-2xl outline-none focus:border-neon-green">
+                        <div class="grid grid-cols-1 gap-3">
+                            ${vehicleDatabase[selectedBrand].filter(v => v.model.toLowerCase().includes(searchQuery.toLowerCase())).map(v => `
+                                <button onclick="selectVehicle('${v.model}')" class="w-full p-4 glass-dark rounded-2xl flex items-center justify-between">
+                                    <div class="text-left">
+                                        <p class="font-bold">${v.model}</p>
+                                        <p class="text-[10px] text-zinc-500 font-bold">${v.battery} kWh</p>
+                                    </div>
+                                    <i data-lucide="plus-circle" class="text-neon-green w-5 h-5"></i>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+            },
+            CONFIG: {
+                render: () => `
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xl font-bold uppercase tracking-tighter">Modo</h2>
+                            ${backBtn('VEHICLE_SEARCH')}
+                        </div>
+                        <div class="space-y-3">
+                            <button onclick="setMode('estandar')" class="w-full p-5 glass-dark rounded-3xl flex items-center justify-between border-2 ${selectedMode === 'estandar' ? 'border-neon-green' : 'border-transparent'}">
+                                <div class="text-left"><p class="font-bold">Ecológica</p><p class="text-xs text-emerald-500 font-bold uppercase">Gratis</p></div>
+                                <i data-lucide="leaf" class="text-emerald-500"></i>
+                            </button>
+                            <button onclick="setMode('rapida')" class="w-full p-5 glass-dark rounded-3xl flex items-center justify-between border-2 ${selectedMode === 'rapida' ? 'border-neon-green' : 'border-transparent'}">
+                                <div class="text-left"><p class="font-bold">Ultra-Rápida</p><p class="text-xs text-amber-500 font-bold uppercase">$${selectedVehicle.fastPrice.toFixed(2)} USD</p></div>
+                                <i data-lucide="zap" class="text-amber-500"></i>
+                            </button>
+                        </div>
+                        <button onclick="handleNext()" class="w-full py-4 bg-neon-green text-black font-bold rounded-2xl active:scale-95 transition-all">PROCEDER</button>
+                    </div>
+                `
+            },
+            PAYMENT: {
+                render: () => `
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xl font-bold uppercase tracking-tighter">Pago</h2>
+                            ${backBtn('CONFIG')}
+                        </div>
+                        <div class="space-y-3">
+                            ${cards.map(card => `
+                                <button onclick="startCharging()" class="w-full p-5 glass-dark rounded-2xl flex items-center justify-between">
+                                    <div class="flex items-center gap-4">
+                                        <i data-lucide="credit-card" class="text-zinc-500"></i>
+                                        <p class="font-bold tracking-tighter">•••• ${card.last4}</p>
+                                    </div>
+                                    <i data-lucide="play" class="text-neon-green w-4 h-4 fill-neon-green"></i>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+            },
+            CHARGING: {
+                render: () => `
+                    <div class="flex-1 flex flex-col items-center justify-center text-center space-y-10 py-6">
+                        <div class="relative w-56 h-56 flex items-center justify-center">
+                            <svg class="w-full h-full"><circle class="text-zinc-900" stroke-width="10" stroke="currentColor" fill="transparent" r="95" cx="112" cy="112" /><circle id="progress-circle" class="progress-ring text-neon-green" stroke-width="10" stroke-dasharray="596.9" stroke-dashoffset="596.9" stroke-linecap="round" stroke="currentColor" fill="transparent" r="95" cx="112" cy="112" /></svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-5xl font-black neon-green" id="progress-text">0%</span>
+                                <span class="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mt-2">Transfiriendo</span>
+                            </div>
+                        </div>
+                        <div class="w-full glass-dark p-6 rounded-[2rem] space-y-2">
+                            <p class="text-xs text-zinc-500 font-bold uppercase">Cargando ${selectedVehicle.model}</p>
+                            <p class="text-xl font-black" id="cost-realtime">$0.00 USD</p>
+                        </div>
+                        <button onclick="stopCharging()" class="text-rose-500 text-[10px] font-bold uppercase tracking-widest">Cancelar Sesión</button>
+                    </div>
+                `
+            },
+            STATS: {
+                render: () => `
+                    <div class="space-y-6">
+                        <h2 class="text-xl font-bold uppercase tracking-tighter">Rendimiento</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="glass-dark p-4 rounded-3xl border-l-4 border-neon-green">
+                                <p class="text-[10px] text-zinc-500 font-bold uppercase">Total Mes</p>
+                                <p class="text-xl font-black neon-green">${totalMonthlyKwh.toFixed(1)} kWh</p>
+                            </div>
+                            <div class="glass-dark p-4 rounded-3xl border-l-4 border-emerald-500">
+                                <p class="text-[10px] text-zinc-500 font-bold uppercase">CO2 Evitado</p>
+                                <p class="text-xl font-black text-emerald-500">${co2Saved.toFixed(1)} kg</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            HISTORY: {
+                render: () => `
+                    <div class="space-y-6">
+                        <h2 class="text-xl font-bold uppercase tracking-tighter">Historial</h2>
+                        <div class="space-y-3">
+                            ${historyData.length === 0 ? '<p class="text-center text-zinc-600 py-10">Sin actividad reciente</p>' : historyData.map(item => `
+                                <div class="glass-dark p-4 rounded-2xl flex items-center justify-between">
+                                    <div class="flex flex-col">
+                                        <span class="text-xs font-black uppercase">${item.vehicle}</span>
+                                        <span class="text-[10px] text-zinc-500">${item.date}</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-bold text-sm">${item.kwh} kWh</p>
+                                        <p class="text-[10px] font-bold text-neon-green">${item.cost > 0 ? '$' + item.cost.toFixed(2) : 'Gratis'}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        // Funciones de control
+        function refreshIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+        
+        function changeState(newState) {
+            const content = document.getElementById('screen-content');
+            content.innerHTML = screens[newState].render();
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
+            if(['START', 'STATS', 'HISTORY'].includes(newState)) {
+                const navMap = {START: 'nav-home', STATS: 'nav-stats', HISTORY: 'nav-history'};
+                document.getElementById(navMap[newState]).classList.add('nav-active');
+            }
+            refreshIcons();
+            content.scrollTop = 0;
+        }
+
+        function selectBrand(brand) { selectedBrand = brand; searchQuery = ''; changeState('VEHICLE_SEARCH'); }
+        function handleSearch(val) { searchQuery = val; changeState('VEHICLE_SEARCH'); }
+        function selectVehicle(modelName) { selectedVehicle = vehicleDatabase[selectedBrand].find(v => v.model === modelName); changeState('CONFIG'); }
+        function setMode(mode) { selectedMode = mode; changeState('CONFIG'); }
+        function handleNext() { if (selectedMode === 'estandar') startCharging(); else changeState('PAYMENT'); }
+
+        function startCharging() {
+            chargeProgress = 0;
+            changeState('CHARGING');
+            chargeInterval = setInterval(() => {
+                if (chargeProgress < 100) {
+                    chargeProgress += (selectedMode === 'rapida' ? 1.5 : 0.8);
+                    updateUI();
+                } else { finishCharge(); }
+            }, 100);
+        }
+
+        function updateUI() {
+            const circle = document.getElementById('progress-circle');
+            const text = document.getElementById('progress-text');
+            const cost = document.getElementById('cost-realtime');
+            if (circle) circle.style.strokeDashoffset = 596.9 - (596.9 * chargeProgress / 100);
+            if (text) text.innerText = `${Math.floor(chargeProgress)}%`;
+            if (cost) cost.innerText = `$${(selectedMode === 'rapida' ? (chargeProgress * selectedVehicle.fastPrice / 100) : 0).toFixed(2)} USD`;
+        }
+
+        function finishCharge() {
+            clearInterval(chargeInterval);
+            const kwh = parseFloat((selectedVehicle.battery * 0.8).toFixed(1));
+            historyData.unshift({
+                date: new Date().toLocaleDateString(),
+                vehicle: selectedVehicle.model,
+                kwh: kwh,
+                cost: selectedMode === 'rapida' ? selectedVehicle.fastPrice : 0
+            });
+            totalMonthlyKwh += kwh;
+            co2Saved += (kwh * 0.2);
+            showModal("Carga Completa", "¡Energía lista para rodar!", "zap");
+            changeState('START');
+        }
+
+        function stopCharging() { clearInterval(chargeInterval); changeState('START'); }
+        function showModal(title, text, icon) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+            refreshIcons();
+        }
+        function closeModal() { document.getElementById('modal').classList.replace('flex', 'hidden'); }
+
+        // Inicio
+        changeState('START');
+    </script>
+</body>
+</html>
